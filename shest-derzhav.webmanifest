@@ -1,0 +1,19 @@
+{
+  "id": "shest-derzhav",
+  "name": "Шесть держав",
+  "short_name": "6 держав",
+  "description": "Стратегия с открытым миром: державы, осады, морские экспедиции, охота и свои города",
+  "start_url": "shest-derzhav-game.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07101a",
+  "theme_color": "#0f2438",
+  "lang": "ru",
+  "categories": ["games"],
+  "icons": [
+    { "src": "shest-derzhav-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "shest-derzhav-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "shest-derzhav-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
