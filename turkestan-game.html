@@ -164,7 +164,7 @@ body.mini:not(.mini-r) #pad{visibility:hidden}
     </div>
     <div id="toast" role="status"></div>
   </div>
-  <p id="keys"><b>← →</b> бег · <b>Пробел</b> прыжок · <b>J</b> удар (<b>↓</b> в воздухе бьёт вниз) · <b>E</b> войти, говорить, пить чай; с кинжалом в руке у врага: скрытое убийство · <b>L</b> рывок · <b>V</b> парировать (меч, найза, мылтык) · <b>Q</b> держать: слиться с толпой · <b>R</b> или <b>1 2 3</b> сменить оружие · <b>P</b> или <b>Esc</b> меню · <b>Shift</b> держать: бег · <b>Z</b> держать: красться · <b>G</b> убрать/достать оружие (кнопка вверху) · без оружия <b>J</b> бьёт кулаком, <b>E</b> у врага толкает · <b>T</b> зажечь факел (нужны дерево и кремень) · <b>H</b> свист коню (конь у караванщиков) · <b>E</b> у коня: сесть, в седле: спешиться</p>
+  <p id="keys"><b>A D</b> или <b>← →</b> бег · <b>Пробел</b> или <b>W</b> прыжок · <b>ЛКМ</b> или <b>J</b> удар/выстрел (<b>S</b> в воздухе бьёт вниз) · <b>ПКМ</b> или <b>V</b> парировать · <b>СКМ</b> или <b>C</b> рывок · <b>Колесо</b> или <b>R</b> сменить оружие · <b>E</b> войти, говорить, пить чай, сесть на коня · <b>Shift</b> держать: бег · <b>Q</b> держать: слиться с толпой · <b>Z</b> держать: красться · <b>G</b> убрать/достать оружие · <b>1–5</b> выбрать оружие · <b>T</b> факел · <b>H</b> свист коню · <b>I</b> сумка · <b>P</b> или <b>Esc</b> меню</p>
   <div id="pad">
     <div class="col">
       <div class="grp"><button class="pb dn" data-k="down" type="button" aria-label="Вниз"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button class="pb sm" data-k="sprint" type="button" aria-label="Бег"><span>Бег</span></button><button class="pb sm" data-k="sneak" type="button" aria-label="Красться"><span>Красться</span></button><button class="pb sm" id="whs" data-k="whistle" type="button" aria-label="Свист коню" hidden><span>Свист</span></button></div>
@@ -4791,6 +4791,42 @@ window.addEventListener('keyup',function(e){
   const k=KEYS[e.code];if(k){e.preventDefault();press(k,false);}
 });
 window.addEventListener('blur',releaseAll);
+/* ---------- мышь: ЛКМ удар/выстрел, ПКМ парирование, СКМ рывок, колесо оружие ---------- */
+const MOUSEMAP={0:'atk',1:'dash',2:'parry'};
+const mouseDown={};
+function mouseOnStage(e){
+  const t=e.target;if(!t||!t.closest)return false;
+  if(t.closest('.hb')||t.closest('.pb')||t.closest('#hmenu')||t.closest('button'))return false;
+  return !!t.closest('#stage');
+}
+function faceToMouse(e){
+  if(!P||P.mounted||P.exec||P.lock>0)return;
+  const r=cv.getBoundingClientRect();if(!r.width)return;
+  const mx=(e.clientX-r.left)/r.width*W,hx=P.x+P.w/2-cam.x;
+  if(Math.abs(mx-hx)>10)P.face=mx>hx?1:-1;
+}
+window.addEventListener('pointerdown',function(e){
+  if(e.pointerType!=='mouse'||state!=='playing'||trans)return;
+  const k=MOUSEMAP[e.button];if(!k||!mouseOnStage(e))return;
+  e.preventDefault();
+  if(k==='atk'||k==='parry')faceToMouse(e);
+  mouseDown[e.button]=k;press(k,true);
+});
+window.addEventListener('pointerup',function(e){
+  if(e.pointerType!=='mouse')return;
+  const k=mouseDown[e.button];if(k){press(k,false);delete mouseDown[e.button];}
+});
+window.addEventListener('pointercancel',function(e){
+  Object.keys(mouseDown).forEach(function(b){press(mouseDown[b],false);delete mouseDown[b];});
+});
+window.addEventListener('mousedown',function(e){if(e.button===1&&state==='playing'&&mouseOnStage(e))e.preventDefault();});
+let wheelT=0;
+window.addEventListener('wheel',function(e){
+  if(state!=='playing'||trans||!mouseOnStage(e))return;
+  e.preventDefault();
+  const now=performance.now();if(now-wheelT<180)return;wheelT=now;
+  cycleWeapon();
+},{passive:false});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&state==='playing'&&!trans)openMenu();});
 document.addEventListener('contextmenu',function(e){if(e.target&&e.target.tagName==='TEXTAREA')return;e.preventDefault();});
 document.querySelectorAll('.pb').forEach(function(b){
