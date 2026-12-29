@@ -1,7 +1,7 @@
 // Офлайн-кеш для всего сайта: Steppe Manager, Neon Cube, Modern Front.
 // Один service worker в корне сайта — он управляет всеми страницами.
 // Версию меняем при каждом обновлении сайта, чтобы старый кеш не остался.
-const CACHE = 'steppe-site-v19';
+const CACHE = 'steppe-site-v20';
 const FILES = [
   './', './index.html', './steppe.html', './about.html', './gorodostroy.html', './gorodostroy_v51.html', './mirovaya-partiya.html', './mirovaya-partiya-game.html', './mirovaya-partiya.webmanifest', './mirovaya-partiya-icon-192.png', './mirovaya-partiya-icon-512.png', './mirovaya-partiya-apple-touch-icon.png', './mirovaya-partiya-screen.png', './manifest.webmanifest', './play.html',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png',
@@ -12,7 +12,7 @@ const FILES = [
   './modern-front-game.png', './modern-front-start.png',
   './ula.html', './ula-game.html', './ula.webmanifest',
   './ula-icon-192.png', './ula-icon-512.png', './ula-apple-touch-icon.png',
-  './turkestan.html', './turkestan-game.html', './turkestan.webmanifest',
+  './final.js', './turkestan.html', './turkestan-game.html', './turkestan.webmanifest',
   './turkestan-icon-192.png', './turkestan-icon-512.png', './turkestan-apple-touch-icon.png'
 ];
 
