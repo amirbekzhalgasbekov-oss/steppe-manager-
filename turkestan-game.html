@@ -318,6 +318,7 @@ function eqd(k){return !!(P&&P.has[k]&&P.eq&&P.eq[k]&&P.dur&&P.dur[k]>0);}
 function usable(k){return k==='dagger'||!P.dur||P.dur[k]>0;}
 // every item except the dagger wears down and can break
 function wear(k,n){
+  if(TST.inf)return;
   if(!P||MAXD[k]===undefined||!P.has[k]||!P.dur||P.dur[k]<=0)return;
   const was=P.dur[k],lo=Math.ceil(MAXD[k]*0.2);
   P.dur[k]=Math.max(0,was-n);
@@ -840,6 +841,7 @@ scenes.h_q2.civs.length=0;addCiv(scenes.h_q2,9,9,9,731,9,{still:true,pal:{body:'
 scenes.h_ord2.item={c:12,kind:'musket',label:'Осмотреть ящик',taken:false};
 scenes.h_q2.bed={c:11};
 scenes.h_ord1.bed={c:11};
+scenes.h_konyurt.spots.push({c:9,need:'a5done',kind:'letter',flag:'a5done',label:function(){return 'Последнее письмо';},go:function(){a5letter();}});
 /* жырау у костра в центре аула */
 scenes.hidden.civs=scenes.hidden.civs.filter(function(c){const cc=Math.floor((c.x+c.w/2)/T);return c.quest||cc<48||cc>56;});
 addCiv(scenes.hidden,52,52,52,744,9,{still:true,pal:{body:'#5a3a22',trim:'#e8c46a'},quest:'zhyrau',face:-1,sc:1.1,say:'...'});
@@ -971,6 +973,489 @@ scenes.konyrat.portals.push({c:76,to:'k3road',toC:3,label:'На юг, к Сай�
 function a3npcM(s,c,quest,body,trim,say){addCiv(s,c,c,c,960+c,9,{still:true,pal:{body:body,trim:trim,plume:'#d6c8a6'},quest:quest,face:-1,sc:1.1,say:say,hat:'bork'});}
 scenes.konyrat.portals.push({c:54,to:'m4orda',toC:4,label:'1726: в Ордабасы',need:'m4letter',lockMsg:'Пока твоё место в ауле'});
 
+/* ===== Акт 4: 1727, Буланты (копии прежних локаций) ===== */
+function a4fit(s,c){for(let d=0;d<12;d++)for(const x of [c-d,c+d])if(x>1&&x<s.cols-1&&s.grid[10][x]&&!s.grid[9][x])return x;return c;}
+function a4scene(id,from,name,foes,quest,who,say,sign){
+  const o=scenes[from],s=mkScene(id,name,o.type,o.cols);
+  s.grid=o.grid.map(function(r){return r.slice();});s.biome=o.biome;s.spikes=o.spikes.slice();s.decor=o.decor.slice();s.lamps=o.lamps.slice();
+  const n=s.cols,at=function(p){return a4fit(s,Math.round(n*p));};
+  s.cps=[{c:4},{c:at(0.5)}];
+  s.defs=foes.map(function(f){const c=at(f[0]);return {c:c,a:Math.max(1,c-6),b:Math.min(n-2,c+6),hp:f[1],boss:f[2]==='boss',ally:f[2]==='ally',kind:f[2]==='archer'?'archer':undefined};});
+  s.signs=[{c:6,t:sign}];a3npcM(s,at(0.95),quest,who[0],who[1],say);
+}
+a4scene('a4a','gorge','Ущелье Улытау, 1727',[[0.25,3],[0.4,2,'archer'],[0.55,4],[0.7,3],[0.82,10,'boss'],[0.1,3,'ally']],'a4a',['#3a4a2a','#d8b86a'],'Дозор снят?','Сними дозор и его старшего');
+a4scene('a4b','raid','Стан у табунов, рассвет',[[0.22,3],[0.36,3],[0.48,2,'archer'],[0.62,4],[0.72,2,'archer'],[0.84,12,'boss'],[0.08,3,'ally'],[0.12,3,'ally']],'a4b',['#2a3a5a','#e8c46a'],'Кони наши?','Отбей табуны до того, как стан проснётся');
+a4scene('a4c','mound','Буланты, весна 1727',[[0.2,4],[0.3,3],[0.4,2,'archer'],[0.5,5],[0.6,3],[0.68,3,'archer'],[0.8,18,'boss'],[0.06,4,'ally'],[0.1,4,'ally'],[0.14,4,'ally'],[0.18,3,'ally']],'a4c',['#1b1030','#e8c46a'],'Степь наша.','Битва: сломи строй и победи нойона');
+function a4foes(list,boss,allies){
+  const out=list.map(function(p,i){return [p,3+(i%2),i%3===2?'archer':''];});
+  out.push([0.84,boss,'boss']);for(let i=0;i<allies;i++)out.push([0.07+i*0.04,3,'ally']);return out;
+}
+a4scene('a4w','kara2','Колодцы на пути, 1727',a4foes([0.28,0.48,0.66],9,1),'a4w',['#4a3a2a','#d8b86a'],'Вода свободна.','Без воды войско не дойдёт. Отбей колодцы');
+a4scene('a4p','kara3','Перевал перед Улытау',a4foes([0.22,0.36,0.5,0.62,0.73],11,2),'a4p',['#2a4a4a','#e8d6a8'],'Перевал наш.','Засада на перевале. Расчисти путь войску');
+a4scene('a4r','crossing','Брод: погоня за табунами',a4foes([0.25,0.38,0.52,0.64,0.74],12,2),'a4r',['#3a2a4a','#d8b86a'],'Погоня отбита.','Джунгары идут за конями. Удержи брод');
+a4scene('a4k','mound','Совет батыров',[],'a4kf',['#6a2a3a','#e8d6a8'],'Обойдём с фланга.','Выбери замысел: поговори с одним из батыров');
+scenes.a4k.peace=true;a3npcM(scenes.a4k,a4fit(scenes.a4k,Math.round(scenes.a4k.cols*0.45)),'a4kt','#2a3a5a','#e8c46a','Ударим в лоб.');
+function a4go(id){P.hp=3;m4go(id,4);}
+const A4T={a4w:'отбей колодцы',a4a:'сними дозор',a4p:'пройди перевал',a4b:'отбей табуны',a4r:'удержи брод',a4k:'реши на совете',a4c:'победи нойона Харцагу'};
+const TOL='Төлеген',HARC='Нойон Харцага',BATU='Бату',TAI='Тайлак батыр',SAU='Саурык батыр',ABU='Абулхаир хан',SCT='Дозорный',TMOM='Мать Төлегена';
+function a4boss(){return S.enemies.filter(function(e){return e.boss;})[0];}
+function a4goal(){
+  if(!flags.a4go||flags.a4done)return '';
+  if(S&&S.id&&S.id!=='a4k'&&A4T[S.id]){
+    if(m4boss(S.id))return 'Акт 4: поговори с воином у дальнего края';
+    if(S.id==='a4r'&&flags.a4rescue)return 'Акт 4: вытащи Төлегена';
+    return 'Акт 4: '+A4T[S.id];
+  }
+  return 'Акт 4: '+((S&&A4T[S.id])||'продолжи поход');
+}
+/* где Төлеген на этом уровне: рядом, в плену или погиб */
+function a4tol(id){
+  if(flags.a4dead)return 'dead';
+  if(id==='a4r')return 'captive';
+  if((id==='a4k'||id==='a4c')&&flags.a4hold&&!flags.a4mercy)return 'captive';
+  return 'with';
+}
+function a4hide(e){unmountUnit(e);e.off=true;e.state='dead';e.fade=0;e.vx=0;}
+function a4plan(sc){
+  const boss=sc.enemies.filter(function(e){return e.boss;})[0];
+  const tol=sc.enemies.filter(function(e,i){return sc.defs[i]&&sc.defs[i].ally;})[0];
+  if(tol){
+    if(a4tol(sc.id)==='with'){
+      if(!tol.hero){unmountUnit(tol);tol.hero=true;tol.name=TOL;tol.kind='sword';tol.hp=tol.maxhp=10;}
+      if(tol.off){tol.off=false;tol.state='patrol';tol.fade=1;tol.hp=tol.maxhp;}
+    }else if(!tol.off)a4hide(tol);
+  }
+  if(boss&&sc.id==='a4c')boss.name=HARC;
+  /* последствия выборов */
+  if(sc.id==='a4p'&&flags.a4mercy){
+    const arch=sc.enemies.filter(function(e){return e.kind==='archer'&&!e.ally;})[0];
+    if(arch&&!arch.off&&arch.state!=='dead')a4hide(arch);
+  }
+  sc.enemies.forEach(function(e){
+    if(e.a4adj||e.state==='dead')return;
+    e.a4adj=true;
+    function set(h){e.hp=e.maxhp=h;}
+    if(sc.id==='a4p'&&e.boss)set(flags.a4mercy?8:14);
+    if(sc.id==='a4c'&&e.boss)set(18-(flags.a4flank?6:0)+(flags.a4rescue?2:0));
+    if(sc.id==='a4c'&&e.ally&&!e.hero){if(!flags.a4flank)set(7);if(flags.a4hold)set(e.maxhp+2);}
+  });
+  if(sc.id==='a4r'){
+    sc.name=flags.a4rescue?'Стан Харцаги у брода, сумерки':'Брод: погоня за табунами';
+    sc.signs[0].t=flags.a4rescue?'Где-то здесь держат Төлегена':'Джунгары идут за конями. Удержи брод';
+  }
+}
+function a4say(lines,done,opt){
+  opt=opt||{};
+  startTalk(lines.map(function(l){return {who:l[0],text:l[1]};}),done||null,opt);
+}
+function a4camp(lines,done,opt){opt=opt||{};opt.dark=true;opt.backdrop='aul';a4say(lines,done,opt);}
+function a4start(){
+  a4camp([
+    ['','Акт 4. Ястреб и тұмар. Весна 1727 года.'],
+    [ABU,'У Улытау стоит нойон Харцага. Его люди жгли квартал мастеров в Туркестане.'],
+    [ABU,'Разобьём его, и дорога в степь открыта. Проиграем, и снова будет Алқакөл.'],
+    [TOL,'Хан-ага, возьмите меня передовым!'],
+    [TOL,flags.delivered?'Батыр? Это ты принёс мне письмо матери! Я обещал вернуться, когда степь будет свободна.':'Меня зовут Төлеген. Мать ждала меня в Туркестане. Я не знаю, жива ли она.'],
+    [TOL,'Она сшила мне тұмар. Сказала: пока он на тебе, ты вернёшься домой.'],
+    [SAU,'Мальчишка пришёл мстить. Такие гибнут первыми и тянут за собой других.'],
+    [M4H,'Он пойдёт со мной. Я за него отвечаю.'],
+    [TOL,'Если не уберегу себя... отнесёшь тұмар ей?'],
+    [M4H,'Сам отнесёшь.']
+  ],function(){flags.a4go=true;a4go('a4w');});
+}
+/* разговоры при входе на уровень */
+function a4intro(){
+  const id=S.id;
+  if(id==='a4w')a4say([[SCT,'В первом колодце падаль. Харцага воюет даже с водой.'],[TOL,'Люди идут третий день без питья. Я пойду вперёд.'],[M4H,'Ты пойдёшь рядом. Отобьём остальные колодцы.']]);
+  else if(id==='a4a')a4say([[TAI,'Наверху дозор. Поднимется сигнальный дым, и нойон уйдёт в горы.'],[TOL,'Или выйдет навстречу. Пусть выходит.'],[TAI,'Горячая голова. Батыр, присмотри за ним.']]);
+  else if(id==='a4p'){
+    if(flags.a4mercy)a4say([['','Из-за камней слышен шёпот. Это лазутчик, которого ты отпустил.'],[BATU,'Не ходи по тропе: над ней подрублены камни. Иди низом.'],[BATU,'Это всё, что я могу. За мной смотрят.'],[SAU,'Гляди-ка. Глоток воды спас нам полсотни людей.']]);
+    else a4say([[SAU,'Тихо. Слишком тихо...'],['','Сверху срываются камни. Двое воинов не успевают отскочить.'],[TAI,'Засада! Лучники на скалах! Их старший собрал здесь лучших.']]);
+  }else if(id==='a4b')a4say([[TOL,'Вон знамя: чёрный ястреб. Оно было над горящими мастерскими. Я помню.'],[M4H,'Сначала кони. Без коней нойон никуда не денется.'],[TOL,'А если денется? Когда ещё он будет так близко?']]);
+  else if(id==='a4r'){
+    if(!flags.a4rescue&&!flags.a4hold){a4capture();return;}
+    if(flags.a4rescue){dayClock=DAY_LEN*0.55;lastPhase=dayLabel();a4say([['','Ночь ещё не наступила. Ты переходишь брод туда, где горят костры Харцаги.'],[TAI,'Я с тобой. Если спросят, почему ушёл от войска, скажу: за своим.']]);}
+    else a4say([['','Джунгары идут за табунами. Где-то за их спинами связанный Төлеген.'],[SAU,'Не смотри туда. Смотри на брод. Отступим, и пешими нас вырежут.']]);
+  }else if(id==='a4k'){
+    const st=a4tol('a4k');
+    a4camp([[ABU,'Харцага собрал всех у реки Буланты. Уйти он уже не может. Мы тоже.'],
+      [TAI,'Обойдём с фланга. Я видел достаточно матерей, чтобы беречь людей.'],
+      [SAU,'Ударим в лоб, пока он не окопался. Осторожные хоронят дольше.'],
+      st==='captive'?['','Ты смотришь на огни за рекой. Где-то там мальчик. Или уже нет.']:[TOL,flags.a4rescue?'Он держал мой тұмар в руке и смеялся. Завтра я его верну.':(flags.a4hold?'Бату развязал мне руки и заплакал. Ему теперь нет дороги назад.':'Завтра я пойду рядом с тобой, батыр.')],
+      ['','Подойди к Тайлаку или Саурыку и скажи своё слово.']]);
+  }else if(id==='a4c'){
+    if(a4tol('a4c')==='captive')a4say([[HARC,'Батыр! Узнаёшь? Твой птенец стоит позади моего строя, связанный.'],[HARC,'Отступи, и он будет жить. Шагнёшь вперёд, и я ничего не обещаю.'],[TOL,'Не слушай! Бей его!'],[M4H,'Держись, Төлеген. Я иду.']]);
+    else a4say([[HARC,'Ты пришёл за своей степью. А куда идти моим? За спиной у нас Цин, пастбищ не осталось.'],[M4H,'Нужда не даёт права жечь чужой дом и гнать детей по пескам.'],[HARC,'Тогда пусть решает клинок.'],[TOL,'Я здесь, батыр. Плечом к плечу.']]);
+  }
+}
+/* плен и главный выбор */
+function a4capture(){
+  a4say([[SCT,'Батыр! Төлеген один пошёл к белой юрте, за нойоном. Его схватили!'],
+    [HARC,'Твой птенец у меня. Приходи за ним или уходи с конями. До рассвета.'],
+    [TAI,'Брод открыт одну ночь. Бросим табуны, и войско пойдёт на битву пешим.'],
+    [SAU,'Я говорил, что он погубит нас. Один мальчишка против всего войска.'],
+    ['','Ты обещал за него отвечать.']],null,
+    {prompt:'Что важнее этой ночью?',choices:[
+      {t:'Идти за Төлегеном. Часть коней пропадёт',f:function(){a4path(true);}},
+      {t:'Удержать брод. Войско важнее одного',f:function(){a4path(false);}}]});
+}
+function a4path(rescue){
+  flags.a4rescue=rescue;flags.a4hold=!rescue;saveGame(true);
+  const tail=rescue?[[M4H,'Я дал слово. Кто со мной, тот со мной.'],[TAI,'Табун поредеет, и нойон это запомнит. Но я пойду.']]
+    :[[M4H,'Гоните коней к броду. Все гоните.'],['','Ты ни разу не оглядываешься на белую юрту. Это труднее любого боя.']];
+  a4say(tail,function(){if(S.id!=='a4r')a4go('a4r');else{a4plan(S);saveGame(true);}});
+}
+/* события посреди боя */
+function a4reinforce(n){
+  const b=a4boss(),bc=Math.floor((b.x+b.w/2)/T);
+  [bc+4,bc-6,bc+7].slice(0,n).forEach(function(col){
+    const c=a4fit(S,clamp(col,4,S.cols-4)),e=makeEnemy({c:c,a:Math.max(1,c-8),b:Math.min(S.cols-2,c+8),hp:3});
+    e.noCount=true;e.state='chase';S.enemies.push(e);burst(e.x+e.w/2,e.y+10,10,'#c9a073',150);
+  });
+  shake=Math.max(shake,0.3);sfx('hurt');
+}
+function a4sacrifice(){
+  flags.a4dead=true;saveGame(true);
+  return [['','Төлеген рвёт путы. Лучник целит тебе в спину, и мальчик бросается наперерез.'],
+    [TOL,'Тұмар... у него. Отдай ей. Скажи... я не струсил.'],
+    ['','Он больше не говорит. Саурык, ругавший его всю дорогу, закрывает ему глаза.']];
+}
+function a4tick(){
+  if(state!=='playing'||trans||P.exec||!S||S.id.indexOf('a4')!==0||S.id==='a4k')return;
+  const b=a4boss();if(!b)return;
+  for(let i=0;i<S.enemies.length;i++){
+    const e=S.enemies[i];
+    if(e.hero&&e.state==='patrol'&&Math.abs(e.x-P.x)>130){e.a=Math.max(0,P.x-70);e.b=Math.min(S.ww,P.x+90);}
+  }
+  if(b.state!=='dead'&&b.hp<=b.maxhp/2&&!S.enemies.waved){
+    if(S.id==='a4r'){
+      S.enemies.waved=true;a4reinforce(2);
+      a4say([[SCT,flags.a4rescue?'Нас заметили! Бегут от костров!':'Вторая волна идёт через брод!'],[M4H,'Стоять! Ещё немного!']]);
+    }else if(S.id==='a4c'){
+      S.enemies.waved=true;
+      if(a4tol('a4c')==='captive'){
+        const l=a4sacrifice();P.hp=3;b.hp=Math.max(1,b.hp-3);updateHud();
+        a4reinforce(2);a4say(l.concat([[M4H,'Харцага!!!']]));
+      }else if(flags.a4dead){
+        a4reinforce(2);
+        a4say([[HARC,'Резерв! Ко мне!'],[M4H,'За Төлегена!']]);
+      }else if(flags.a4mercy){
+        a4reinforce(1);
+        a4say([[HARC,'Резерв! Ко мне!'],[BATU,'Мои люди не пойдут умирать за твою гордость, Харцага!'],['','Половина резерва поворачивает коней.']]);
+      }else{
+        a4reinforce(3);
+        a4say([[HARC,'Резерв! Ко мне! Не давайте им сомкнуться!'],[TOL,'Спина к спине, батыр!']]);
+      }
+    }
+  }
+  if(S.id==='a4c'&&b.state==='dead'&&!flags.a4last){
+    flags.a4last=true;
+    let l=[];
+    if(a4tol('a4c')==='captive')l=a4sacrifice();
+    ebullets=[];arrows=[];
+    l=l.concat([[HARC,'Постой... В седельной сумке тұмар. Я не выбросил его.'],[HARC,'У меня тоже есть мать. Она ждёт с той стороны гор.'],
+      ['',flags.a4dead?'Ты берёшь тұмар. Он ещё тёплый от солнца. Победа не радует.':'Ты берёшь тұмар и молча отдаёшь его Төлегену.']]);
+    a4say(l,function(){saveGame(true);});
+  }
+}
+function a4quest(c){
+  if(c.quest==='a4kf'||c.quest==='a4kt'){
+    flags.a4flank=c.quest==='a4kf';
+    const st=a4tol('a4k');
+    a4camp([['',flags.a4flank?'Решено: обход с фланга. Нойон окажется без части охраны.':'Решено: удар в лоб. Лучшие воины пойдут рядом с тобой.'],
+      ['','Ночь перед битвой. Жырау тихо трогает домбру, никто не просит его петь громче.'],
+      st==='captive'?[SAU,'Я ругал мальчишку. А сам бы пошёл за ним, будь мне снова семнадцать.']:[TOL,'Батыр, ты боишься?'],
+      st==='captive'?[M4H,'Завтра заберём его.']:[M4H,'Боюсь. Кто не боится, тот не бережёт тех, кто рядом.'],
+      ['','Предание называет место битвы: Кара-Сиыр, между реками Буланты и Белеуты.']],
+      function(){a4go('a4c');if(flags.tEnd){P.food.kurt+=2;toast('Род помнит твой той: тебе прислали курт');saveGame(true);}});
+    return;
+  }
+  if(!m4boss(c.quest)){a4say([[SCT,'Их старший ещё жив. Рано говорить о победе.']]);return;}
+  if(c.quest==='a4w'){
+    a4say([[SCT,'Поймали лазутчика у колодца. Молодой, не старше Төлегена.'],
+      [BATU,'Я Бату. Я не рубил ваших. Только считал ваших коней для нойона.'],
+      [TOL,'Его люди жгли мой город. Не отпускай его, батыр.']],null,
+      {prompt:'Что делать с лазутчиком?',choices:[
+        {t:'Напоить и отпустить: он безоружен',f:function(){flags.a4mercy=true;saveGame(true);a4say([[BATU,'Воду... мне? Я это запомню.'],[TOL,'Ты пожалеешь об этом.'],[M4H,'Может быть. Идём.']],function(){a4go('a4a');});}},
+        {t:'Связать и отправить в обоз под стражу',f:function(){flags.a4mercy=false;saveGame(true);a4say([[SAU,'Верно. Отпущенный враг возвращается с друзьями.'],[BATU,'Ты не услышишь от меня ничего.']],function(){a4go('a4a');});}}]});
+  }else if(c.quest==='a4a'){
+    a4say([[SCT,'У старшего нашли дощечку. Нойон знает, сколько нас.'],[SCT,'И отдельно написано: с ними батыр из Конырата и мальчишка в бирюзовом.'],[TOL,'Значит, он меня боится.'],[TAI,'Значит, он нас ждёт. На перевале.']],function(){a4go('a4p');});
+  }else if(c.quest==='a4p'){
+    a4say([[SAU,'Перевал наш. Но пешими нойона не догнать. На рассвете берём табуны.'],[TOL,'А потом его.'],[M4H,'Потом вместе. Один не лезь. Слышишь?'],[TOL,'Слышу.']],function(){a4go('a4b');});
+  }else if(c.quest==='a4b'){
+    a4capture();
+  }else if(c.quest==='a4r'){
+    let l;
+    if(flags.a4rescue)l=[[TOL,'Ты пришёл... Я думал, за мной никто не придёт.'],[TOL,'Он сорвал тұмар. Сказал: вернёт, когда я научусь ждать.'],[M4H,'Вместе вернём.'],[SAU,'Треть табуна угнали обратно. Дорого нам этот птенец обойдётся.']];
+    else if(flags.a4mercy)l=[['','В темноте через брод идут двое. Один поддерживает другого.'],[BATU,'Ты дал мне воды. Я помню.'],[TOL,'Он перерезал верёвки. Тұмар остался у нойона.'],[SAU,'Брод наш, кони наши, и мальчишка жив. Беру свои слова назад. Половину.']];
+    else l=[['','Брод удержан. На том берегу находят коня Төлегена. Седло пустое.'],[TAI,'Кони спасены. Войско пойдёт верхом.'],[SAU,'Ты сделал правильно. Только не жди, что от этого станет легче.']];
+    a4say(l,function(){a4go('a4k');});
+  }else if(c.quest==='a4c'&&!flags.a4done){
+    a4epilogue();
+  }
+}
+function a4epilogue(){
+  const head=[[ABU,'Впервые за эти годы гнали мы, а не нас.'],[M4H,'У Алқакөла я не верил, что доживу до этого дня.']];
+  if(!flags.a4dead){
+    a4camp(head.concat([['','Через неделю в стан приходят женщины с хлебом. Одна из них долго ходит между юртами.'],
+      [TMOM,'Я столько раз хоронила тебя во сне...'],
+      [TOL,'Меня вернули, апа. Не один человек. Несколько.'],
+      [TOL,flags.a4mercy?'Даже один из тех, кого я хотел убить.':(flags.a4rescue?'А тот, кто пришёл за мной, бросил ради этого треть табуна.':'Без них я бы не дошёл.')],
+      ['','Она снимает с сына тұмар и повязывает тебе на руку. Молча.'],
+      ['','Но война не окончена: Жетысу ещё у врага. Впереди Аңырақай.']]),a4finish);
+    return;
+  }
+  a4camp(head.concat([['','Через неделю в стан приходят женщины с хлебом. Старая женщина ищет глазами бирюзовый халат.'],
+    [TMOM,'Где мой сын, батыр?']]),null,{prompt:'Что ты скажешь матери?',choices:[
+      {t:'«Он закрыл меня собой. Я не уберёг его»',f:function(){a4mother('Ты не уберёг. Но ты пришёл и сказал мне это в глаза. Сядь. Поешь хлеба.');}},
+      {t:'«Он не струсил» и отдать тұмар',f:function(){a4mother('Конечно, не струсил. Он с детства боялся только одного: что я буду плакать.');}}]});
+}
+function a4mother(reply){
+  a4camp([[TMOM,reply],
+    ['','Она долго держит тұмар, потом возвращает тебе.'],
+    [TMOM,'Он должен вернуться домой. Отнеси его, когда степь будет свободна.'],
+    ['','Жетысу ещё у врага. Впереди Аңырақай. Теперь у тебя есть обещание.']],a4finish);
+}
+function a4finish(){
+  flags.a4done=true;reward(3,8,'Доля добычи: 3 слитка и 8 монет Бухары');m4go('m4orda',30);
+  function p(t){return '<p class="lead" style="text-align:left">'+t+'</p>';}
+  openPanel('<p class="eyebrow">Конец четвёртого акта</p><h1>Ястреб и тұмар</h1>'+
+    p(flags.a4dead?'Төлеген погиб в битве у Буланты, заслонив тебя.':'Төлеген вернулся к матери.')+
+    p(flags.a4mercy?'Бату, которому ты дал воды, не забыл этого.':'Бату остался пленником в обозе.')+
+    (flags.a4rescue||flags.a4hold?p(flags.a4rescue?'Ты пошёл за своим и заплатил за это конями.':'Ты удержал брод и сохранил войско.'):'')+
+    '<p class="how">Впереди финальный акт: поговори с Төле би.</p><button class="cta" data-a="x">Дальше</button>','x');
+}
+
+['a4w','a4a','a4p','a4b','a4r','a4k','a4c'].forEach(function(id){scenes[id].triggers=[{c:7,id:'a4i'}];});
+/* ---------- акт 5: Аңырақай, десять миссий ---------- */
+const MONH='Нойон Мөнх',OCH='Нойон Очир',TOLE='Төле би',KAZB='Қазыбек би',ESET='Есет батыр',KAB='Қабанбай батыр',ZHY='Жырау';
+/* foes: [место 0..1, здоровье, вид]; spots: [место, рисунок, надпись, после] */
+const A5=[null,
+  {name:'1. Три огня',from:'mound',type:'spots',goal:'Зажги огни',foes:[[0.22,2],[0.45,3,'archer'],[0.66,3],[0.8,3]],allies:1,
+    spots:[[0.3,'fire','Зажечь сигнальный огонь','Огонь горит'],[0.58,'fire','Зажечь сигнальный огонь','Огонь горит'],[0.9,'fire','Зажечь сигнальный огонь','Огонь горит']]},
+  {name:'2. Табуны',from:'crossing',type:'spots',goal:'Открой загоны',foes:[[0.2,3],[0.36,3],[0.5,2,'archer'],[0.64,4],[0.78,3]],allies:2,boss:[0.86,10],
+    spots:[[0.32,'pen','Открыть загон','Загон пуст'],[0.6,'pen','Открыть загон','Загон пуст'],[0.92,'pen','Открыть загон','Загон пуст']]},
+  {name:'3. Переправа',from:'syr',type:'survive',time:60,goal:'Держи берег',foes:[[0.45,3],[0.6,3],[0.75,2,'archer']],allies:3},
+  {name:'4. Ночная карта',from:'raid',type:'spots',goal:'Добудь карту',foes:[[0.2,3],[0.32,3],[0.44,2,'archer'],[0.56,4],[0.68,3],[0.76,3,'archer'],[0.86,4]],allies:0,
+    spots:[[0.93,'map','Взять карту','Карта у тебя']]},
+  {name:'5. Загоны пленных',from:'k3pens',type:'spots',goal:'Освободи пленных',foes:[[0.2,3],[0.33,3],[0.46,2,'archer'],[0.6,4],[0.72,3],[0.82,3,'archer']],allies:2,
+    spots:[[0.27,'captive','Открыть загон','Люди свободны'],[0.52,'captive','Открыть загон','Люди свободны'],[0.77,'captive','Открыть загон','Люди свободны'],[0.93,'captive','Открыть загон','Люди свободны']]},
+  {name:'6. Спор трёх жузов',from:'m4orda',type:'talk',goal:'Выслушай старших',foes:[],allies:0,
+    spots:[[0.3,'talk','Говорить с Төле би','Ты выслушал'],[0.55,'talk','Говорить с Қазыбек би','Ты выслушал'],[0.8,'talk','Говорить с Есет батыром','Ты выслушал']]},
+  {name:'7. Обоз в ущелье',from:'gorge',type:'clear',goal:'Врагов осталось',foes:[[0.18,3],[0.3,2,'archer'],[0.42,4],[0.54,3],[0.64,2,'archer'],[0.74,4]],allies:1,boss:[0.86,14]},
+  {name:'8. Жекпе-жек',from:null,type:'duel',goal:'Победи Мөнха',foes:[],allies:0,boss:[0.7,22]},
+  {name:'9. Чёрное знамя',from:'kara3',type:'spots',goal:'Сорви знамя',foes:[[0.2,3],[0.3,3],[0.4,2,'archer'],[0.5,4],[0.6,3],[0.68,3,'archer'],[0.78,5]],allies:3,waves:15,
+    spots:[[0.93,'banner','Сорвать чёрное знамя','Знамя пало']]},
+  {name:'10. Аңырақай',from:'k3bulanty',type:'final',goal:'Победи нойона Очира',foes:[[0.18,4],[0.28,3],[0.36,2,'archer'],[0.46,5],[0.56,3],[0.64,3,'archer'],[0.74,5]],allies:5,boss:[0.85,30]}
+];
+function a5fit(s,c){
+  for(let d=0;d<14;d++)for(const x of [c-d,c+d]){
+    if(x<3||x>=s.cols-3)continue;
+    if(a4fit(s,x)===x&&s.grid[10][x]&&s.grid[10][x+1]&&!s.grid[9][x+1]&&!s.spikes.some(function(p){return Math.abs(p.c-x)<3;}))return x;
+  }
+  return a4fit(s,c);
+}
+function a5scene(n){
+  const m=A5[n],o=m.from?scenes[m.from]:null,s=mkScene('a5_'+n,m.name,'out',o?o.cols:44);
+  if(o){s.grid=o.grid.map(function(r){return r.slice();});s.spikes=o.spikes.slice();s.decor=o.decor.slice();s.lamps=o.lamps.slice();}
+  else{ground(s,0,s.cols-1);s.lamps=[6,37];}
+  s.biome='steppe';s.hat='kalpak';
+  const at=function(p){return a5fit(s,Math.round(s.cols*p));};
+  s.cps=[{c:4},{c:at(0.5)}];
+  function def(p,hp,kind,boss,ally){const c=at(p);return {c:c,a:Math.max(1,c-6),b:Math.min(s.cols-2,c+6),hp:hp,boss:boss,ally:ally,kind:kind};}
+  s.defs=m.foes.map(function(f){return def(f[0],f[1],f[2],false,false);});
+  if(m.boss)s.defs.push(def(m.boss[0],m.boss[1],undefined,true,false));
+  for(let i=0;i<m.allies;i++)s.defs.push(def(0.07+i*0.035,4,undefined,false,true));
+  (m.spots||[]).forEach(function(d,i){
+    const c=at(d[0]),key='a5p'+(i+1);
+    s.spots.push({c:c,a5:true,kind:d[1],key:key,btn:'Действие',label:function(){return flags[key]?d[3]:d[2];},go:function(){a5use(n,i);}});
+  });
+  if(m.type==='talk'){
+    s.peace=true;
+    [['#5a3a22','#e8c46a','Единое слово дороже тысячи сабель.'],['#2a3a5a','#e8d6a8','Спешка ломает и камчу, и войско.'],['#2a5a4a','#d8b86a','Мой жуз за чужой спиной не пойдёт.']].forEach(function(p,i){
+      const c=s.spots[i].c;addCiv(s,c,c,c,990+i,9,{still:true,pal:{body:p[0],trim:p[1],plume:'#d6c8a6'},face:-1,sc:1.15,say:p[2],hat:'bork'});});
+  }
+  s.signs=[{c:6,t:m.name}];s.triggers=[{c:7,id:'a5i'}];
+}
+for(let i=1;i<=10;i++)a5scene(i);
+function a5num(){return S&&S.id.indexOf('a5_')===0?+S.id.slice(3):0;}
+function a5left(){return S.enemies.filter(function(e){return !e.ally&&e.state!=='dead';}).length;}
+function a5got(n){return (A5[n].spots||[]).filter(function(d,i){return flags['a5p'+(i+1)];}).length;}
+function a5goal(){
+  if(!flags.a4done||flags.a5done)return '';
+  if(!flags.a5go)return (S&&S.id==='m4orda')?'Акт 5: поговори с Төле би':'';
+  const n=a5num();if(!n)return '';
+  const m=A5[n];let t=m.goal;
+  if(m.type==='survive')t+=': '+Math.max(0,Math.ceil(m.time-(S.a5t||0)))+' с';
+  else if(m.type==='clear')t+=': '+a5left();
+  else if(m.spots&&m.spots.length>1)t+=' '+a5got(n)+'/'+m.spots.length;
+  return n+'/10 · '+t;
+}
+function a5plan(sc){
+  const n=+sc.id.slice(3);sc.a5t=0;sc.a5w=0;
+  const foes=sc.enemies.filter(function(e,i){return sc.defs[i]&&!sc.defs[i].ally&&!sc.defs[i].boss;});
+  const boss=sc.enemies.filter(function(e){return e.boss;})[0];
+  const tol=sc.enemies.filter(function(e,i){return sc.defs[i]&&sc.defs[i].ally;})[0];
+  if(tol){
+    if(!flags.a4dead){
+      if(!tol.hero){unmountUnit(tol);tol.hero=true;tol.name=TOL;tol.kind='sword';tol.hp=tol.maxhp=12;}
+      if(tol.off){tol.off=false;tol.state='patrol';tol.fade=1;tol.hp=tol.maxhp;}
+    }else{tol.hero=false;tol.name=null;}
+  }
+  if(boss&&n===8)boss.name=MONH;
+  if(boss&&n===10)boss.name=OCH;
+  function trim(idx){idx.forEach(function(i){const e=foes[i];if(e&&e.state!=='dead')a4hide(e);});}
+  if(n===4&&(flags.a4mercy||flags.a5trust))trim([1,4]);
+  if((n===9||n===10)&&flags.a5spare)trim([1,3]);
+  sc.enemies.forEach(function(e){
+    if(e.a4adj||e.state==='dead')return;
+    e.a4adj=true;
+    if(n===10&&e.boss)e.hp=e.maxhp=flags.a5one?24:30;
+    if(n===10&&e.ally&&!e.hero&&!flags.a5one)e.hp=e.maxhp=8;
+  });
+}
+/* появление отряда чуть впереди игрока */
+function a5spawn(k){
+  const pc=Math.floor((P.x+P.w/2)/T);
+  for(let i=0;i<k;i++){
+    let col=pc+11+i*3;if(col>S.cols-4)col=pc-11-i*3;
+    const c=a5fit(S,clamp(col,4,S.cols-4)),e=makeEnemy({c:c,a:Math.max(1,c-10),b:Math.min(S.cols-2,c+10),hp:3});
+    e.noCount=true;e.state='chase';S.enemies.push(e);burst(e.x+e.w/2,e.y+10,10,'#c9a073',150);
+  }
+  shake=Math.max(shake,0.25);sfx('hurt');
+}
+function a5use(n,i){
+  const key='a5p'+(i+1);
+  if(flags[key]||!flags.a5go)return;
+  flags[key]=true;sfx('cp');updateHud();saveGame(true);
+  if(n===6){
+    a4say([
+      [[TOLE,'Старший жуз пойдёт туда, куда пойдут все. Но кто-то один должен говорить последним.'],[TOLE,'Когда голосов три, враг слышит три страха.']],
+      [[KAZB,'Я не против одного вождя. Я против вождя, который не слушает.'],[KAZB,'Победим все вместе или будем хоронить врозь.']],
+      [[ESET,'Мои люди дерутся за своих батыров, а не за чужое знамя.'],[ESET,'Оставь нам наш бунчук, и мы не отступим ни на шаг.']]
+    ][i]);
+  }else toast(A5[n].spots[i][3]+(A5[n].spots.length>1?' · '+a5got(n)+'/'+A5[n].spots.length:''));
+}
+function a5next(n){
+  ['a5p1','a5p2','a5p3','a5p4'].forEach(function(f){flags[f]=false;});
+  a4go('a5_'+(n+1));
+}
+function a5start(){
+  a4camp([
+    ['','Акт 5. Аңырақай. 1729 год.'],
+    [TOLE,'Джунгары увязли в войне с Цин. Их западный край оголён. Такой час выпадает раз в жизни.'],
+    [ABU,'Три жуза, одно войско. Но сначала людей надо собрать.'],
+    flags.a4dead?['','Тұмар Төлегена повязан у тебя на руке. Ты всё ещё не отнёс его домой.']:[TOL,'Апа сшила мне новую рубаху. Сказала: последнюю, которую она шьёт для войны.'],
+    [M4H,'Зажжём огни. Кто увидит, тот придёт.']
+  ],function(){flags.a5go=true;a5next(0);});
+}
+function a5intro(){
+  const n=a5num();
+  if(n===1)a4say([[SAU,'Три кургана, три огня. Увидят и с Каратау, и с Алатау.'],[SAU,'Дозоры тоже увидят. Так что зажигай быстро.']]);
+  else if(n===2)a4say([[TAI,'Пешее войско до Жетысу не дойдёт. Угнанные табуны стоят в трёх загонах.'],[M4H,'Вернём своё.']]);
+  else if(n===3)a4say([['','У переправы вас догоняет отряд. Над ним знакомое знамя: чёрный ястреб.'],[MONH,'Ты убил моего брата у Буланты. Я не спешу. Я хочу, чтобы ты смотрел.'],[M4H,'Держим берег, пока обоз не перейдёт. Минуту, не меньше!']]);
+  else if(n===4){
+    dayClock=DAY_LEN*0.54;lastPhase=dayLabel();
+    if(flags.a4mercy)a4say([[BATU,'Мөнх знает, кто увёл его людей у Буланты. Дороги назад мне нет.'],[BATU,'Карта в дальней юрте. Двоих часовых я напоил, спят. Остальные твои.']]);
+    else if(!flags.a5trust&&!S.enemies.asked){
+      S.enemies.asked=true;
+      a4say([[BATU,'Два года я ем ваш хлеб в обозе. Я знаю, где Мөнх прячет карту.'],[BATU,'Развяжи меня, и двое часовых сегодня уснут.'],[SAU,'Уснёт он. А проснёмся мы на копьях.']],null,
+        {prompt:'Поверить Бату?',choices:[
+          {t:'Разрезать верёвки. Люди меняются',f:function(){flags.a5trust=true;a5plan(S);saveGame(true);a4say([[BATU,'Один раз ты мне не поверил. Спасибо, что поверил во второй.']]);}},
+          {t:'Оставить связанным и идти самому',f:function(){flags.a5trust=false;a4say([[BATU,'Тогда ступай тихо. Их там много.']]);}}]});
+    }
+  }
+  else if(n===5)a4say([['','На карте четыре загона. В них те, кого угнали в годы Ақтабан шұбырынды.'],[flags.k3done?M4H:TAI,flags.k3done?'Я вёл людей к Алқакөлу. Этих мы тогда не досчитались.':'Шесть лет они ждали. Не заставим ждать ещё ночь.']]);
+  else if(n===6)a4say([['','Перед битвой в стане ссора: кому вести крылья и чьё знамя в середине.'],[ABU,'Если они разъедутся, мне нечем воевать. Выслушай каждого, батыр. Тебе они поверят.']]);
+  else if(n===7)a4say([[KAB,'По ущелью идёт их обоз. Без него они не продержатся и недели.'],[KAB,'Ни одного не выпускать. Уйдёт гонец, придёт войско.']]);
+  else if(n===8)a4say([[MONH,'Зачем губить тысячи? Пусть решат двое. Жекпе-жек.'],[MONH,'Мой брат держал тұмар твоего мальчишки и не спал всю ночь. Я смеялся над ним.'],[M4H,'Выходи.']]);
+  else if(n===9)a4say([['','Войска сошлись. За спинами джунгар на холме стоит чёрное знамя.'],[TAI,'Упадёт знамя, дрогнет строй. Пробейся к нему!']]);
+  else if(n===10)a4say([[OCH,'Степь вы, может, и вернёте. А удержите? Вы грызётесь уже сегодня.'],[M4H,'Грызёмся. И всё равно стоим здесь вместе.'],[ABU,'Қазақ елі! Вперёд!']]);
+}
+function a5outro(n){
+  const go=function(){a5next(n);};
+  if(n===1)a4camp([['','Огни видно за день пути. К вечеру по степи тянется пыль: идут отряды.'],[TAI,'Дулаты, Аргыны, Найманы. Даже те, кто вчера дрался из-за пастбищ.'],['',flags.tEnd?'Из аула в лощине приходят кони и курт. Аксакал Жанабай не забыл гостя.':(flags.cJoin?'С отрядом из ставки Семеке приезжают люди твоего рода.':'Последним приходит отряд из твоего рода Конырат.')]],go);
+  else if(n===2)a4camp([['','Табуны идут через степь, и земля гудит.'],['Старый табунщик','Вон тот, гнедой, помнит свист. Бери его, батыр.'],['',P.horse?'Твой конь фыркает и не подпускает гнедого.':'Теперь у тебя есть конь.']],function(){if(!P.horse){P.horse=true;P.hh=3;P.hHurt=0;}go();});
+  else if(n===3)a4say([[SCT,'Обоз на том берегу! Мөнх отводит своих.'],[SAU,'Брат Харцаги. Этот не остановится, пока один из вас не упадёт.']],go);
+  else if(n===4)a4camp([['','На коже нарисованы ущелья Аңырақая и четыре крестика у реки.'],[TAI,'Крестики не дозоры. Это загоны с людьми.'],['',flags.a4mercy||flags.a5trust?'Бату долго смотрит на карту: «Там мой народ тоже будет умирать».':'Бату, связанный, молчит всю обратную дорогу.']],go);
+  else if(n===5)a4camp([['Пленная женщина','Мы думали, про нас забыли.'],['Старик','Я дошёл бы и пешком. Только покажи, в какой стороне дом.'],[ZHY,'Елім-ай пели, когда уходили. Что петь, когда возвращаются?'],[M4H,'Ту же. Только громче.']],go);
+  else if(n===6)a4say([[ABU,'Ты всех выслушал. Что скажешь кругу?']],null,{prompt:'Кто поведёт войско?',choices:[
+    {t:'Один вождь: пусть последнее слово за Абулхаиром',f:function(){flags.a5one=true;saveGame(true);a4camp([[ESET,'Ладно. Но только до конца битвы.'],['','Войско становится одним кулаком. Удар будет тяжёлым.']],go);}},
+    {t:'Каждый жуз под своим знаменем, совет общий',f:function(){flags.a5one=false;saveGame(true);a4camp([[ESET,'Вот это разговор. Мои не отступят.'],['','Каждый бьётся за своих. Воины будут стоять насмерть.']],go);}}]});
+  else if(n===7)a4say([[KAB,'Чисто. Еды у них теперь на три дня.'],[KAB,'Через три дня они выйдут драться, хотят того или нет.']],go);
+  else if(n===8)a4say([['','Мөнх лежит на спине и смотрит в небо. Оба войска молчат.'],[MONH,'Ну? Мой брат сказал бы: добей.']],null,{prompt:'Что ты решишь?',choices:[
+    {t:'«Вставай. Уводи своих людей домой»',f:function(){flags.a5spare=true;saveGame(true);a5legend([[MONH,'Домой... Там мать ждёт двоих. Вернётся один.'],['','Треть джунгарского строя уходит за ним.']],go);}},
+    {t:'«Это за Туркестан»',f:function(){flags.a5spare=false;saveGame(true);a5legend([['','Клинок опускается. Его люди кричат и смыкают щиты: теперь они будут драться до конца.']],go);}}]});
+  else if(n===9)a4say([['','Чёрный ястреб падает в пыль. По строю джунгар идёт крик.'],[SCT,'Дрогнули! Нойон Очир сам идёт в бой!']],go);
+  else if(n===10)a5epilogue();
+}
+function a5legend(head,done){
+  a4camp(head.concat([['','Предание говорит: в эти дни простой табунщик Сабалақ победил в поединке батыра Шарыша.'],['','Он бросался в бой с именем деда: «Абылай!». Так степь узнала будущего хана.']]),done);
+}
+function a5tick(){
+  const n=a5num();
+  if(!n||state!=='playing'||trans||P.exec||!flags.a5go||flags.a5done||!S.triggers[0].done)return;
+  const m=A5[n],b=a4boss();
+  for(let i=0;i<S.enemies.length;i++){
+    const e=S.enemies[i];
+    if(e.hero&&e.state==='patrol'&&Math.abs(e.x-P.x)>130){e.a=Math.max(0,P.x-70);e.b=Math.min(S.ww,P.x+90);}
+  }
+  if(m.type==='survive'){
+    S.a5t+=DT;
+    if(S.a5t<m.time-6&&S.a5t>=(S.a5w+1)*12){S.a5w++;a5spawn(2);toast('Новая волна идёт через реку!');}
+  }else if(m.waves&&!flags.a5p1){
+    S.a5t+=DT;
+    if(S.a5w<4&&S.a5t>=(S.a5w+1)*m.waves){S.a5w++;a5spawn(flags.a5spare?1:2);toast('Подкрепление джунгар!');}
+  }
+  if(m.type==='final'&&b&&b.state!=='dead'){
+    const ph=S.enemies.ph||0;
+    if(ph===0&&b.hp<=b.maxhp*2/3){
+      S.enemies.ph=1;a5spawn(flags.a5spare?2:3);P.hp=3;updateHud();
+      a4say([[OCH,'Сомкнуть ряды! Резерв вперёд!'],flags.a4dead?['','Ты сжимаешь тұмар на запястье. Усталость отступает.']:[TOL,'Батыр, я здесь! Пей, пока я держу!']]);return;
+    }
+    if(ph===1&&b.hp<=b.maxhp/3){
+      S.enemies.ph=2;
+      if(flags.a4mercy||flags.a5trust){a4say([[BATU,'Обозные, слушайте! Кормить вас нечем, умирать за Очира незачем!'],['','Часть джунгар бросает копья.']]);let k=3;S.enemies.forEach(function(e){if(k>0&&!e.ally&&!e.boss&&e.state!=='dead'){a4hide(e);k--;}});}
+      else{a5spawn(2);a4say([[OCH,'Последние, ко мне!'],[KAB,'Это всё, что у него есть. Добивайте строй!']]);}
+      return;
+    }
+  }
+  let ok=false;
+  if(m.type==='spots'||m.type==='talk')ok=a5got(n)===m.spots.length;
+  else if(m.type==='survive')ok=S.a5t>=m.time;
+  else if(m.type==='clear')ok=a5left()===0;
+  else ok=!!b&&b.state==='dead';
+  if(ok&&!S.enemies.fin){S.enemies.fin=true;ebullets=[];arrows=[];a5outro(n);}
+}
+function a5epilogue(){
+  const head=[['','Бой стихает к вечеру. Долго ещё над ущельем стоит плач по обе стороны.'],[ZHY,'Это место назовут Аңырақай.'],
+    ['',flags.a5one?'Победа не успела остыть, а ханы уже спорят о старшинстве. Но войско помнит, что умеет быть одним.':'Победа не успела остыть, а ханы уже спорят о старшинстве. Но батыры ещё долго съезжаются на общий совет.']];
+  if(!flags.a4dead){
+    a4camp(head.concat([['','Ты провожаешь Төлегена до самой материнской юрты.'],[TOL,'Апа, я дома.'],[TMOM,'Тогда сними тұмар. Он своё сделал.'],[TOL,'Пусть висит у двери. Чтобы все в доме возвращались.']]),a5finish);
+    return;
+  }
+  a4camp(head.concat([['','Ты едешь к матери Төлегена. Тұмар всё ещё на твоей руке.'],[TMOM,'Ты принёс его домой. Значит, степь свободна?']]),null,{prompt:'Что ты ответишь?',choices:[
+    {t:'«Не вся. Но эта дорога теперь наша»',f:function(){a5mother('По нашей дороге он и вернулся. Спасибо, что не соврал.');}},
+    {t:'«Свободна настолько, что я смог приехать»',f:function(){a5mother('Тогда приезжай ещё. В этой юрте не должно быть тихо.');}}]});
+}
+function a5mother(reply){
+  a4camp([[TMOM,reply],['','Она вешает тұмар у двери и ставит на огонь чай. Две пиалы.']],a5finish);
+}
+const A5LETTER=['Тому, кто придёт после меня. Я обещал дописать, если доживу.',
+  'Дом я нашёл не там, где искал. Стены можно поставить заново. Труднее снова поверить соседу.',
+  'Мы победили не потому, что стали сильнее. Мы перестали ждать, что беда обойдёт именно наш порог.',
+  'Споры уже вернулись. Если дойдёт до тебя эта бумага, не жди большого врага, чтобы подать руку своему.'];
+function a5letter(){
+  function p(t){return '<p class="lead" style="text-align:left">'+t+'</p>';}
+  openPanel('<p class="eyebrow">Конец игры</p><h1>Последнее письмо</h1>'+A5LETTER.map(p).join('')+
+    p(flags.a4dead?'Тұмар Төлегена висит у двери его матери. Я заезжаю пить чай.':'Төлеген жив. Тұмар висит у двери его матери.')+
+    p(flags.a5spare?'Говорят, Мөнх увёл людей за горы и больше не возвращался.':'Иногда я вижу глаза Мөнха. Победа не всё стирает.')+
+    p('Батыр рода Конырат')+
+    '<p class="how">Ты прошёл все пять актов. Письмо лежит в родной юрте.</p><button class="cta" data-a="x">Свернуть письмо</button>','x');
+}
+function a5finish(){
+  flags.a5done=true;reward(5,10,'Дар победителей: 5 слитков и 10 монет Бухары');m4go('h_konyurt',6);sfx('win');a5letter();
+}
 let enemyTotal=0;
 function countEnemies(){enemyTotal=0;Object.keys(scenes).forEach(function(k){scenes[k].defs.forEach(function(d){if(!d.ally&&!d.occ)enemyTotal++;});});}
 countEnemies();
@@ -1116,11 +1601,12 @@ function sfx(k){
 
 /* ---------- state ---------- */
 const input={left:false,right:false,jump:false,atk:false,down:false,blend:false,use:false,dash:false,parry:false,jumpPressed:false,atkPressed:false,usePressed:false,dashPressed:false,parryPressed:false};
+const TST={on:false,god:false,one:false,inf:false,back:null,mercy:false,rescue:false,dead:false,spare:false};
 let state='start',P,kills=0,cpState={scene:'gate',c:5},playTime=0,shake=0,trans=null,hint=null;
 const cam={x:0,y:0};
 const parts=[];
 let toastTimer=0;
-const flags={m4raidWon:false,m4turkWon:false,m4letter:false,m4done:false,k3home:false,k3in:false,k3msg:false,k3tasks:false,k3plan:false,k3free:false,k3horses:false,k3unity:false,k3front:false,k3flank:false,k3guard:false,k3done:false,met:false,letter:false,delivered:false,thanked:false,mcap:false,act2:false,guide:false,banner:false,m1a:false,m1d:false,m2a:false,m2d:false,spyOn:false,cityFell:false,c1:false,c2:false,spyChase:false,spyDone:false,brief:false,b1:false,b2:false,b3:false,council:false,smith:false,e1a:false,e1got:false,e1d:false,e2a:false,e2got:false,e2d:false,e3a:false,e3d:false,e4a:false,e4burn:false,e4d:false,sIn:false,sHonor:false,sValor:false,sHumble:false,s1a:false,s1d:false,s2a:false,s2d:false,s3a:false,s3d:false,sHorse:false,sKind:false,sJlaw:false,sJwise:false,sJpass:false,sAisha:false,sKnowP:false,sScout:false,sCouncil:false,sGo:false,sArmy:false,cRef:false,cCache:false,cKozha:false,cWeak:false,cBoss:false,cJoin:false,cHide:false,cRevenge:false,cDone:false,aIn:false,aAll:false,aElder:false,aSilent:false,aTea:false,aHead:false,aFed:false,tIn:false,tEnd:false,tTeaDone:false,tTeaS:false,tTeaG:false,tTeaN:false,tTeaL:false,tWrDone:false,tWrW:false,tWrL:false,tWrY:false,tWrYO:false,tWrR:false,tRcDone:false,tRcF:false,tRcP:false,tRcY:false,tRcN:false,tRcC:false,tRcS:false};
+const flags={a4mercy:false,a4rescue:false,a4hold:false,a4dead:false,a4last:false,a5go:false,a5done:false,a5trust:false,a5one:false,a5spare:false,a5p1:false,a5p2:false,a5p3:false,a5p4:false,a4flank:false,a4go:false,a4done:false,m4raidWon:false,m4turkWon:false,m4letter:false,m4done:false,k3home:false,k3in:false,k3msg:false,k3tasks:false,k3plan:false,k3free:false,k3horses:false,k3unity:false,k3front:false,k3flank:false,k3guard:false,k3done:false,met:false,letter:false,delivered:false,thanked:false,mcap:false,act2:false,guide:false,banner:false,m1a:false,m1d:false,m2a:false,m2d:false,spyOn:false,cityFell:false,c1:false,c2:false,spyChase:false,spyDone:false,brief:false,b1:false,b2:false,b3:false,council:false,smith:false,e1a:false,e1got:false,e1d:false,e2a:false,e2got:false,e2d:false,e3a:false,e3d:false,e4a:false,e4burn:false,e4d:false,sIn:false,sHonor:false,sValor:false,sHumble:false,s1a:false,s1d:false,s2a:false,s2d:false,s3a:false,s3d:false,sHorse:false,sKind:false,sJlaw:false,sJwise:false,sJpass:false,sAisha:false,sKnowP:false,sScout:false,sCouncil:false,sGo:false,sArmy:false,cRef:false,cCache:false,cKozha:false,cWeak:false,cBoss:false,cJoin:false,cHide:false,cRevenge:false,cDone:false,aIn:false,aAll:false,aElder:false,aSilent:false,aTea:false,aHead:false,aFed:false,tIn:false,tEnd:false,tTeaDone:false,tTeaS:false,tTeaG:false,tTeaN:false,tTeaL:false,tWrDone:false,tWrW:false,tWrL:false,tWrY:false,tWrYO:false,tWrR:false,tRcDone:false,tRcF:false,tRcP:false,tRcY:false,tRcN:false,tRcC:false,tRcS:false};
 let bullets=[],ebullets=[],arrows=[],talk=null,HZ=null,loose=[],sus=0,huntOn=false,huntLost=0,emT=3,heatT=0;
 
 /* ---------- collision ---------- */
@@ -1170,7 +1656,7 @@ function updateHud(){
   let h='';for(let i=0;i<3;i++)h+='<span class="heart'+(i<P.hp?'':' off')+'">♥</span>';
   hearts.innerHTML=h;
   killsEl.innerHTML='<span class="chip coin">₸ '+total()+'</span>'+(P.torchT>0?'<span class="chip fire">✦ '+fmt(P.torchT)+'</span>':'')+(P.horse?'<span class="chip">Конь'+(P.mounted?' ♥'+P.hh:'')+'</span>':'');
-  const qt=[m4goal(),k3goal(),(flags.letter&&!flags.delivered)?'Письмо':'',(flags.spyOn&&!flags.spyDone)?'Лазутчик':'',(flags.sIn&&!flags.sCouncil)?'Ставка '+trialCount()+'/3':'',(flags.sCouncil&&!flags.cDone)?'Путь к роду':'',(flags.aFed&&!flags.tEnd)?'Той '+toyCount()+'/3':'',(flags.brief&&!flags.council)?'Батыры '+((flags.b1?1:0)+(flags.b2?1:0)+(flags.b3?1:0))+'/3':'',(elderOn()&&!elderAll())?'Старейшины '+elderCount()+'/4':'',(inCity()&&!flags.smith)?'Цель: дом кузнеца':''].filter(Boolean);
+  const qt=[a5goal(),a4goal(),m4goal(),k3goal(),(flags.letter&&!flags.delivered)?'Письмо':'',(flags.spyOn&&!flags.spyDone)?'Лазутчик':'',(flags.sIn&&!flags.sCouncil)?'Ставка '+trialCount()+'/3':'',(flags.sCouncil&&!flags.cDone)?'Путь к роду':'',(flags.aFed&&!flags.tEnd)?'Той '+toyCount()+'/3':'',(flags.brief&&!flags.council)?'Батыры '+((flags.b1?1:0)+(flags.b2?1:0)+(flags.b3?1:0))+'/3':'',(elderOn()&&!elderAll())?'Старейшины '+elderCount()+'/4':'',(inCity()&&!flags.smith)?'Цель: дом кузнеца':''].filter(Boolean);
   const qe=$('quest');if(qe)qe.textContent=qt.length?'◆ '+qt.join(' · '):'';
   const wb=$('wp');if(wb&&P)wb.textContent=wpLabel();
   const shb=$('shth');if(shb&&P)shb.textContent=P.sheathed?'Достать':'Убрать';
@@ -1610,6 +2096,8 @@ function snapCam(){
 }
 function setScene(id,col,face){
   S=scenes[id];syncCity(S);S.camp=null;
+  if(id.indexOf('a4')===0)a4plan(S);
+  if(id.indexOf('a5')===0)a5plan(S);
   if(S===scenes.kara3&&flags.cWeak&&!S.weakDone){S.weakDone=true;S.enemies.forEach(function(e){if(e.boss&&e.state!=='dead'){e.hp=Math.min(e.hp,7);e.maxhp=Math.min(e.maxhp,7);}});}
   HZ=null;loose.length=0;
   S.tdoors.forEach(function(d){if(d.open)setTD(S,d,false);});
@@ -1776,6 +2264,7 @@ function findUse(){
     const front=((P.x+P.w/2)>=(st.x+st.w/2)?1:-1)===st.face;
     startExec(front?'stabFront':'stabBack',st);
   }};
+  if(s.id==='h_konyurt'&&flags.a5done&&cx>=9*T-4&&cx<=10*T+4)return {label:'Последнее письмо',go:function(){a5letter();}};
   if(s.id==='h_konyurt'&&flags.m4letter&&cx>=4*T&&cx<=6*T+16)return {label:'Перечитать письмо',go:function(){k3letter();}};
   if(s.type==='out'){
     for(let i=0;i<s.portals.length;i++){
@@ -1792,7 +2281,7 @@ function findUse(){
     for(let i=0;i<s.spots.length;i++){
       const sp=s.spots[i];
       if(sp.need&&!flags[sp.need])continue;
-      if(cx>=sp.c*T-10&&cx<=(sp.c+2)*T+30)return {label:typeof sp.label==='function'?sp.label():sp.label,go:sp.go};
+      if(cx>=sp.c*T-10&&cx<=(sp.c+2)*T+30)return {label:typeof sp.label==='function'?sp.label():sp.label,go:sp.go,btn:sp.btn};
     }
     if(s.camp&&s.camp.kz&&Math.abs(cx-s.camp.kz.x)<60&&darkLevel()>=0.3&&!P.mounted)return {label:'Переждать ночь у костра',go:restNow};
     for(let i=0;i<s.tdoors.length;i++){
@@ -1856,7 +2345,7 @@ function nearCrowd(){
 function hurtPlayer(fromX,src){
   if(P.exec||state!=='playing')return;
   if(src&&P.parryT>0&&P.ground&&(P.wp==='sword'||P.wp==='spear'||P.wp==='musket')&&((src.x+src.w/2)-(P.x+P.w/2))*P.face>0){tryParry(src);return;}
-  if(P.inv>0||P.dashT>0||P.mant)return;
+  if(TST.god||P.inv>0||P.dashT>0||P.mant)return;
   if(P.mounted){
     P.hh--;P.inv=0.8;P.noBlend=0.7;P.vx=((P.x+P.w/2)<fromX?-1:1)*180;P.vy=-240;P.lock=0.15;shake=0.18;
     sfx('neigh');burst(P.x+P.w/2,P.y+P.h-14,8,'#f1e6d2',140);
@@ -2097,6 +2586,7 @@ function updatePlayer(dt){
 
 /* ---------- enemies ---------- */
 function hitEnemy(e,dmg){
+  if(TST.one)dmg=9999;
   if(e.ally)triggerAlert();
   e.hp-=(dmg||1);e.flash=0.12;e.lastSwing=P.swing;sfx('hit');if(e.team==='jz')addTrace(e.x+e.w/2,e.y+e.h,'blood');cityHit(e);
   burst(e.x+e.w/2,e.y+12,8,'#ffd68a',140);
@@ -2174,6 +2664,7 @@ function acquire(e,keep){
 }
 function hurtUnit(u,dmg,dir){
   if(u.state==='dead')return;
+  if(u.hero&&u.hp<=dmg)u.hp=dmg+1;
   if(u.boss){u.hp=Math.max(1,u.hp-dmg);u.flash=0.12;u.engaged=true;sfx('hit');burst(u.x+u.w/2,u.y+14,6,'#ffd68a',110);return;}
   u.hp-=dmg;u.flash=0.12;sfx('hit');
   burst(u.x+u.w/2,u.y+12,7,u.ally?'#7fe0d4':'#ffd68a',120);
@@ -2353,6 +2844,7 @@ function drawWarBar(){
 }
 /* NPC в колодце, яме или на кольях погибает сразу */
 function pitDeath(e,spikes){
+  if(e.hero){e.x=P.x;e.y=P.y;e.vx=0;e.vy=0;return;}
   unmountUnit(e);e.hp=0;e.state='dead';e.t=0;e.held=0;e.vx=0;
   sfx('die');burst(e.x+e.w/2,spikes?e.y+e.h-6:10*T+10,12,spikes?'#c9a073':'#9fd8f0',170);
   if(!e.ally&&!e.noCount){kills++;if(e.boss){P.m.i++;P.m.b+=5;ebullets=[];sfx('win');toast('Командир пал! Слиток серебра и 5 монет Бухары');}}
@@ -2613,6 +3105,7 @@ function step(dt){
     return;
   }
   playTime+=dt;updateClock(dt);
+  if(TST.inf&&P.has.musket){P.ammo=AMMO_MAX;P.mload=true;}
   if(P.whCd>0)P.whCd-=dt;
   if(P.horse){
     if(P.hHurt>0){P.hHurt-=dt;if(P.hHurt<=0){P.hh=2;toast('Конь отдохнул. Можно звать');updateHud();}}
@@ -2631,7 +3124,7 @@ function step(dt){
   }
   for(let i=loose.length-1;i>=0;i--){const l=loose[i];l.t-=dt;l.anim+=dt;l.x+=l.vx*dt;if(l.t<=0)loose.splice(i,1);}
   for(let i=0;i<S.enemies.length;i++)updateEnemy(S.enemies[i],dt);
-  updateWar(dt);updateChapter();if(S.camp&&!nightPeace())S.camp=null;
+  updateWar(dt);updateChapter();a4tick();a5tick();if(S.camp&&!nightPeace())S.camp=null;
   for(let i=0;i<S.civs.length;i++)updateCiv(S.civs[i],dt);
   updateSuspicion(dt);
   updateBullets(dt);updateEBullets(dt);updateArrows(dt);
@@ -2658,7 +3151,7 @@ function step(dt){
   }
   if(S.type==='out'&&state==='playing'){
     if(P.y>12*T+60){
-      P.hp--;sfx('hurt');updateHud();
+      if(!TST.god)P.hp--;sfx('hurt');updateHud();
       if(P.hp<=0){sfx('die');showOverlay('dead');}
       else{respawn(false);toast(S.biome==='city'?'Колодец':'Арык');}
     }
@@ -2668,7 +3161,7 @@ function step(dt){
     if(S.goal&&overlap(P,S.goal)){if(S.id==='finale'){if(!flags.banner){flags.banner=true;sfx('win');toast('Знамя поднято. Отнеси его хану в скрытый город');saveGame();}}}
   }
   hint=(state==='playing'&&!trans)?findUse():null;
-  const ut=(hint&&hint.stealth)?'Убийство':((hint&&hint.shove)?'Толкнуть':'Войти');if(ut!==useTxt){useTxt=ut;const ul=$('usel');if(ul)ul.textContent=ut;}
+  const ut=(hint&&hint.stealth)?'Убийство':((hint&&hint.shove)?'Толкнуть':((hint&&hint.btn)||'Войти'));if(ut!==useTxt){useTxt=ut;const ul=$('usel');if(ul)ul.textContent=ut;}
   const tx=clamp(P.x+P.w/2-W/2+P.face*(P.mounted?70:30),0,Math.max(0,S.ww-W));
   cam.x+=(tx-cam.x)*Math.min(1,dt*6);
   const ty=clamp(P.y+P.h/2-H*0.55,0,12*T-H);
@@ -3935,6 +4428,8 @@ function elderTalk(){
     ]});
 }
 function runTrigger(id){
+  if(id==='a4i'){a4intro();return;}
+  if(id==='a5i'){a5intro();return;}
   if(id.indexOf('k3')===0){k3trigger(id);return;}
   if(id==='semeke')startTalk([
     {who:'',text:'Ставка Семеке-хана, сына Тәуке. Белая орда стоит на холме, вокруг горят ночные костры.'},
@@ -4016,7 +4511,7 @@ function snapshot(){
 /* automatic save: at flags only, or at every event when saving anywhere */
 function saveGame(force){
   try{
-    if(!P||!S||P.hp<=0)return;
+    if(TST.on||!P||!S||P.hp<=0)return;
     if(settings.saveMode==='checkpoint'&&!force)return;
     localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot()));
   }catch(e){}
@@ -4042,8 +4537,9 @@ function latestSave(){
   return best;
 }
 function clearSave(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
-function newGame(){clearSave();applySeed(1+(Math.random()*1e9|0));resetGame();beginPlay();setTimeout(function(){toast('Иди в дом кузнеца в квартале мастеров: там твои вещи');},1800);}
+function newGame(){testOff();clearSave();applySeed(1+(Math.random()*1e9|0));resetGame();beginPlay();setTimeout(function(){toast('Иди в дом кузнеца в квартале мастеров: там твои вещи');},1800);}
 function loadGame(d){
+  testOff();
   if(d.seed&&d.seed!==wildSeed)applySeed(d.seed);
   resetGame();
   try{
@@ -4192,10 +4688,12 @@ function k3choose(flag,text){
 }
 
 /* ---------- 1723–1726: ход событий ---------- */
-const M4Q={m4elder:1,m4abul:1,m4tole:1};
+const M4Q={m4elder:1,m4abul:1,m4tole:1,a4a:1,a4b:1,a4c:1,a4w:1,a4p:1,a4r:1,a4kf:1,a4kt:1};
 const M4H='Батыр рода Конырат',M4E='Аксакал Бердібай';
 function m4boss(id){return scenes[id].enemies.some(function(e){return e.boss&&e.state==='dead';});}
 function m4mark(c){
+  if(c.quest.indexOf('a4')===0)return (c.quest.indexOf('a4k')===0||m4boss(c.quest))&&!flags.a4done;
+  if(c.quest==='m4tole'&&flags.m4done)return !flags.a4go||(flags.a4done&&!flags.a5go);
   if(c.quest==='m4elder')return m4boss('m4raid')&&!flags.m4raidWon;
   if(c.quest==='m4abul')return m4boss('m4turk')&&!flags.m4turkWon;
   return !flags.m4done;
@@ -4218,6 +4716,9 @@ function m4startRaid(){
     function(){m4go('m4raid',4);});
 }
 function m4quest(c){
+  if(c.quest.indexOf('a4')===0){a4quest(c);return;}
+  if(c.quest==='m4tole'&&flags.m4done&&!flags.a4done){a4start();return;}
+  if(c.quest==='m4tole'&&flags.a4done&&!flags.a5go){a5start();return;}
   if(c.quest==='m4elder'){
     if(!m4boss('m4raid')){m4talk([{who:M4E,text:'Командир набега ещё здесь!'}]);return;}
     flags.m4raidWon=true;
@@ -4244,7 +4745,7 @@ function m4quest(c){
       {who:'',text:'На курултае стоят Кабанбай, Богенбай, Жанибек, Бокенбай, Есет, Райымбек, Тайлак, Саурык, Малайсары и Баян. Впереди Буланты и Анракай.'},
       {who:'Абулхаир хан',text:'Принимаю. Вместе мы вернём свою землю.'},
       {who:M4H,text:'Я видел горящий Туркестан и людей у озера. Теперь я вижу, что мы встали вместе.'},
-      {who:'',text:'Конец третьего акта. Продолжение следует.'}],function(){flags.m4done=true;reward(2,6,'Дары курултая: 2 слитка и 6 монет Бухары');});
+      {who:'',text:'Конец третьего акта. Поговори с Төле би ещё раз.'}],function(){flags.m4done=true;reward(2,6,'Дары курултая: 2 слитка и 6 монет Бухары');});
   }
 }
 
@@ -4651,6 +5152,7 @@ function eatFood(k){
   sfx('tea');updateHud();saveGame();
 }
 function panelAct(a){
+  if(a.slice(0,2)==='t:'){testAct(a.slice(2));return;}
   if(a.slice(0,3)==='eq:'){const k=a.slice(3);if(P.has[k]){P.eq[k]=!P.eq[k];sfx('cp');saveGame();}openBag();return;}
   if(a.slice(0,4)==='eat:'){eatFood(a.slice(4));openBag();return;}
   if(a.slice(0,5)==='buyf:'){const k=a.slice(5),f=FOOD[k];if(f){if(pay(f.p)){P.food[k]++;sfx('cp');saveGame();}else toast('Не хватает денег');}openShop();return;}
@@ -4796,7 +5298,7 @@ const MOUSEMAP={0:'atk',1:'dash',2:'parry'};
 const mouseDown={};
 function mouseOnStage(e){
   const t=e.target;if(!t||!t.closest)return false;
-  if(t.closest('.hb')||t.closest('.pb')||t.closest('#hmenu')||t.closest('button'))return false;
+  if(t.closest('.hb')||t.closest('.pb')||t.closest('#hmenu')||t.closest('#hearts')||t.closest('button'))return false;
   return !!t.closest('#stage');
 }
 function faceToMouse(e){
@@ -5366,6 +5868,7 @@ function drawSpots(t){
     const sp=S.spots[i],x=sp.c*T;
     if(x+90<cam.x||x>cam.x+W+40)continue;
     if(sp.need&&!flags[sp.need])continue;
+    if(sp.a5)continue;
     if(sp.kind){k3drawSpot(sp,x,gy,t);continue;}
     ctx.fillStyle='#5a3a28';ctx.fillRect(x,gy-26,34,26);ctx.fillRect(x+36,gy-20,26,20);ctx.fillRect(x+10,gy-50,30,24);
     ctx.fillStyle='#3a2418';ctx.fillRect(x,gy-14,34,2);ctx.fillRect(x+10,gy-38,30,2);ctx.fillRect(x+36,gy-10,26,2);
@@ -5374,6 +5877,28 @@ function drawSpots(t){
     else if(flags.e4a&&flags.e1got){ctx.strokeStyle='rgba(232,196,106,'+(0.45+0.3*Math.sin(t*4))+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+31,gy-26,36,0,7);ctx.stroke();}
   }
 }
+function a5drawSpot(sp,x,gy,t){
+  const done=!!flags[sp.key];
+  if(sp.kind==='fire'){
+    ctx.strokeStyle='#6a4630';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+4,gy-2);ctx.lineTo(x+30,gy-20);ctx.moveTo(x+30,gy-2);ctx.lineTo(x+4,gy-20);ctx.stroke();
+    if(done)flame(x+17,gy-12,t,1.7);
+  }else if(sp.kind==='pen'||sp.kind==='captive'){
+    if(sp.kind==='captive'&&!done){ctx.fillStyle='#c9a073';ctx.fillRect(x+8,gy-30,11,12);ctx.fillRect(x+22,gy-27,10,9);ctx.fillStyle='#6a4a2a';ctx.fillRect(x+8,gy-18,11,18);ctx.fillRect(x+22,gy-18,10,18);}
+    if(sp.kind==='pen'&&!done){ctx.fillStyle='#5a3a26';ctx.fillRect(x+6,gy-24,26,12);ctx.fillRect(x+28,gy-34,8,14);ctx.fillRect(x+8,gy-12,3,12);ctx.fillRect(x+26,gy-12,3,12);}
+    ctx.fillStyle='#6a4a2a';for(let k=0;k<5;k++){if(done&&k>0&&k<4)continue;ctx.fillRect(x-4+k*12,gy-28,4,28);}
+    if(!done){ctx.fillRect(x-4,gy-22,52,3);ctx.fillRect(x-4,gy-10,52,3);}
+  }else if(sp.kind==='map'){
+    ctx.fillStyle='#5a3a28';ctx.fillRect(x+4,gy-18,28,18);
+    if(!done){ctx.fillStyle='#f1e6d2';ctx.fillRect(x+8,gy-24,20,7);ctx.fillStyle='#b3262e';ctx.fillRect(x+16,gy-23,4,4);}
+  }else if(sp.kind==='banner'){
+    ctx.fillStyle='#2a1a22';ctx.fillRect(x+15,done?gy-6:gy-84,done?56:3,done?3:84);
+    ctx.fillStyle='#0e0a10';
+    if(done)ctx.fillRect(x+44,gy-10,30,10);
+    else{const w=Math.sin(t*4)*3;ctx.beginPath();ctx.moveTo(x+18,gy-84);ctx.lineTo(x+52,gy-78+w);ctx.lineTo(x+18,gy-58);ctx.closePath();ctx.fill();ctx.strokeStyle='#d8434b';ctx.lineWidth=1.5;ctx.stroke();}
+  }
+  if(!done){ctx.fillStyle='#e8c46a';const y=gy-(sp.kind==='banner'?98:52)+Math.sin(t*5)*3;ctx.beginPath();ctx.moveTo(x+11,y-8);ctx.lineTo(x+23,y-8);ctx.lineTo(x+17,y);ctx.closePath();ctx.fill();}
+}
+function drawA5(t){S.spots.forEach(function(sp){if(sp.a5)a5drawSpot(sp,sp.c*T,10*T,t);});}
 function drawGoal(t){
   if(!S.goal||flags.banner)return;
   const x=S.goal.x+24,y=(S.goal.gy||2)*T;
@@ -5847,7 +6372,7 @@ function render(now){
   ctx.save();
   const sx=shake>0?(Math.random()-0.5)*5:0,sy=shake>0?(Math.random()-0.5)*5:0;
   ctx.translate(-Math.round(cam.x)+sx,-Math.round(cam.y)+sy);
-  if(S.type==='out'){drawCity(t);drawStalls();drawSpots(t);if(S.id==='hidden')drawBonfire(t);drawWater(t);if(S.biome==='steppe')drawSteppeDecor(t);drawCamps(t);drawSeasonFx(t);}else{drawInterior(t);drawChest(t);drawSpots(t);}
+  if(S.type==='out'){drawCity(t);drawStalls();drawSpots(t);if(S.id==='hidden')drawBonfire(t);drawWater(t);if(S.biome==='steppe')drawSteppeDecor(t);drawCamps(t);drawA5(t);drawSeasonFx(t);}else{drawInterior(t);drawChest(t);drawSpots(t);}
   drawDecor();if(S.maus){ctx.save();ctx.translate(S.maus*T,10*T);ctx.scale(1.7,1.7);drawMausoleum(0,0);ctx.restore();}drawRoofHouses();drawAlleys();drawTiles();drawWells();drawTDoors(t);drawPortals(t);drawDoors(t);drawLamps(t);drawSpikes();drawSigns();drawCheckpoints(t);drawTraces();drawGoal(t);
   for(let i=0;i<S.civs.length;i++){
     const c=S.civs[i];
@@ -5912,8 +6437,8 @@ function render(now){
   if(P&&state==='playing'){
     for(let i=0;i<S.enemies.length;i++){
       const e=S.enemies[i];
-      if(e.state==='dead'||!e.ally||e.team!=='kz'||Math.abs((e.x+e.w/2)-(P.x+P.w/2))>120)continue;
-      tag(KAZ_NAMES[e.kind]||KAZ_NAMES.sword,e.x+e.w/2,e.y-26);
+      if(e.state==='dead'||(!e.name&&(!e.ally||e.team!=='kz'))||Math.abs((e.x+e.w/2)-(P.x+P.w/2))>(e.name?300:120))continue;
+      tag(e.name||KAZ_NAMES[e.kind]||KAZ_NAMES.sword,e.x+e.w/2,e.y-26);
     }
   }
   for(let i=0;i<S.civs.length;i++){
@@ -6217,6 +6742,175 @@ function stTick(){
   stPrev.sneak=P.sneak;stPrev.blend=P.blend;stPrev.sus=sus;stPrev.hunt=huntOn;
 }
 setInterval(stTick,40);
+
+/* ---------- режим тестировщика: 5 быстрых нажатий на сердечки или на заголовок «Меню», на ПК клавиша ` или F2 ---------- */
+/* этапы сюжета: каждый следующий включает флаги всех предыдущих */
+const TSTAGE=[[],['met'],['cityFell'],['spyOn','c1','c2','spyChase'],['spyDone','brief'],['b1','b2','b3'],['council'],['banner','act2'],['guide'],
+  ['sIn','sCouncil','sGo'],['cBoss'],['cDone'],['k3in','k3msg','k3tasks','k3plan','k3free','k3horses','k3unity'],['k3done','k3home'],['m4raidWon','m4turkWon','m4letter'],['m4done','a4go'],['a4done','a5go']];
+/* [локация, этап, доп. флаги] */
+const TLEVELS=[
+  ['Акт 1: Туркестан',[['gate',0],['bazaar',0],['quarter',0],['citadel',0],['alley1',0],['alley2',0],['alley3',0],['steppe',1]]],
+  ['Акт 1: ставка и батыры',[['hidden',2],['spring',3],['crossing',4],['mound',4],['gorge',4],['syr',4],['mausoleum',4],['raid',6],['exodus',6],['finale',6]]],
+  ['Акт 2: дорога к роду',[['wild1',7],['wild2',7],['wild3',7],['wild4',7],['wild5',7],['wild6',7],['wasteland',7],['semeke',8],['sem_ridge',8,['sIn','s1a']],['sem_herd',8,['sIn','s2a']],['kara1',9],['aul',9],['kara2',9],['kara3',9],['konyrat',10]]],
+  ['Акт 3: 1723–1726',[['k3road',11],['k3orda',11,['k3in','k3msg']],['k3camp',11,['k3in','k3msg','k3tasks']],['k3pens',11,['k3in','k3msg','k3tasks']],['k3herd',11,['k3in','k3msg','k3tasks']],['k3ulytau',12],['k3bulanty',12],['m4raid',13],['m4turk',13],['m4orda',14]]],
+  ['Акт 4: 1727',[['a4w',15],['a4a',15],['a4p',15],['a4b',15],['a4r',15],['a4k',15],['a4c',15]]],
+  ['Акт 5: Аңырақай',[1,2,3,4,5,6,7,8,9,10].map(function(i){return ['a5_'+i,16];})]
+];
+let tstBtn=null;
+function testOff(){
+  TST.on=TST.god=TST.one=TST.inf=TST.mercy=TST.rescue=TST.dead=TST.spare=false;TST.back=null;
+  if(tstBtn)tstBtn.hidden=true;
+}
+function testEnable(){
+  if(trans||!(state==='playing'||state==='panel'||state==='talk'))return;
+  if(!TST.on){
+    const fromStart=atStart();
+    initAudio();
+    /* запоминаем настоящую игру, чтобы вернуться в неё при выходе */
+    let back=null;
+    if(!fromStart&&P.hp>0){back=snapshot();back.pos={sc:S.id,x:Math.round(P.x),y:Math.round(P.y),face:P.face,hp:P.hp};back=JSON.parse(JSON.stringify(back));}
+    TST.on=true;TST.back=back;tstBtn.hidden=false;
+    if(fromStart){pn.hidden=true;panelPrev=null;testJump('gate');}
+    toast('Режим тестировщика включён');
+  }
+  openTest();
+}
+function testJump(id){
+  let lv=null;
+  TLEVELS.forEach(function(g){g[1].forEach(function(l){if(l[0]===id)lv=l;});});
+  if(!lv||!scenes[id])return;
+  const old=P;
+  pn.hidden=true;panelPrev=null;
+  resetGame();
+  ['has','eq','dur','food','m','wp','ammo','mload','tea','wood','flint','horse','sheathed'].forEach(function(k){if(old[k]!==undefined)P[k]=old[k];});
+  for(let i=0;i<=lv[1];i++)TSTAGE[i].forEach(function(f){flags[f]=true;});
+  (lv[2]||[]).forEach(function(f){flags[f]=true;});
+  if(id.indexOf('a4')===0){
+    flags.a4mercy=TST.mercy&&id!=='a4w';
+    if(id==='a4r'||id==='a4k'||id==='a4c'){flags.a4rescue=TST.rescue;flags.a4hold=!TST.rescue;}
+  }
+  if(lv[1]>8)scenes.semeke.triggers.forEach(function(g){g.done=true;});
+  if(id.indexOf('a5')===0){flags.a4mercy=TST.mercy;flags.a4dead=TST.dead;flags.a5spare=TST.spare&&(id==='a5_9'||id==='a5_10');}
+  Object.keys(scenes).forEach(function(k){syncCity(scenes[k]);});
+  rebuildAllCps();
+  const s=scenes[id],col=s.cps.length?s.cps[0].c:4;
+  setScene(id,col,1);cpState={scene:id,c:col};
+  beginPlay();updateHud();
+}
+function testTeleport(col){
+  const c=a4fit(S,clamp(col,2,S.cols-3));
+  if(P.mounted)forceDismount();
+  P.x=c*T+7;P.y=10*T-P.h-0.01;P.vx=0;P.vy=0;P.inv=1.5;P.mant=null;P.exec=null;snapCam();
+}
+function testGive(k){
+  P.has[k]=true;if(MAXD[k]!==undefined)P.dur[k]=MAXD[k];
+  if(k==='musket'){P.ammo=AMMO_MAX;P.mload=true;}
+}
+function testName(id){return scenes[id].name;}
+function openTest(view){
+  const keep=(state==='panel'&&pnc.dataset.tv===(view||'main'))?pnc.scrollTop:0;
+  function b(a,label,on){return '<button class="cta ghost'+(on?' sel':'')+'" data-a="t:'+a+'">'+label+'</button>';}
+  function g(title,inner){return '<p class="gh">'+title+'</p><div class="row setrow">'+inner+'</div>';}
+  let h='<p class="eyebrow">Тестировщик · автосохранение выключено</p>';
+  if(view==='levels'){
+    h+='<h1>Уровни</h1><p class="note">Сюжет выставится под выбранный уровень. Оружие и деньги останутся.</p>';
+    TLEVELS.forEach(function(gr){h+=g(gr[0],gr[1].filter(function(l){return !!scenes[l[0]];}).map(function(l){return b('go:'+l[0],testName(l[0]),S&&S.id===l[0]);}).join(''));});
+    h+='<div class="row" style="margin-top:14px"><button class="cta" data-a="t:main">Назад</button></div>';
+  }else{
+    h+='<h1>Тест</h1><p class="note">Сейчас: '+S.name+'</p><div class="menu"><button class="cta wide" data-a="t:levels">Выбрать уровень</button></div>';
+    h+=g('Читы',b('god','Бессмертие',TST.god)+b('one','Убивать с 1 удара',TST.one)+b('inf','Бесконечные патроны и прочность',TST.inf));
+    h+=g('Оружие',b('all','Выдать всё снаряжение')+WORDER.map(function(k){return b('w:'+k,WP[k].name,P.wp===k);}).join(''));
+    h+=g('Герой',b('hp','Полное здоровье')+b('money','+1000 ₸')+b('horse','Дать коня',P.horse)+b('items','Еда, чай, факелы'));
+    h+=g('На этом уровне',b('kill','Убить всех врагов')+b('cp','К следующему флагу')+b('end','В конец уровня')+b('again','Начать заново')+b('time',darkLevel()>0.5?'Сделать день':'Сделать ночь'));
+    h+=g('Выборы для 4 и 5 акта (до перехода)',b('mercy','Бату отпущен',TST.mercy)+b('rescue',TST.rescue?'Пошёл за Төлегеном':'Удержал брод',true)+b('dead','Төлеген погиб',TST.dead)+b('spare','Мөнх отпущен',TST.spare));
+    if(a5num())h+=g('Миссия 5 акта',b('win','Выполнить задание'));
+    h+=g('Состязания тоя',b('mg:wr','Борьба')+b('mg:rc','Скачки')+b('mg:tea','Аркан тартыс'));
+    h+=g('Лавки',b('sh:shop','Караванщик')+b('sh:armory','Оружейник')+b('sh:smith','Кузнец'));
+    h+='<div class="row" style="margin-top:14px"><button class="cta" data-a="t:close">Играть</button><button class="cta ghost" data-a="t:exit">Выйти из теста</button></div>';
+  }
+  openPanel(h,view==='levels'?'t:main':'t:close');
+  pnc.dataset.tv=view||'main';pnc.scrollTop=keep;
+}
+function testAct(a){
+  if(!TST.on)return;
+  if(a==='close'){closePanel();return;}
+  if(a==='main'){openTest();return;}
+  if(a==='levels'){openTest('levels');return;}
+  if(a.slice(0,3)==='go:'){testJump(a.slice(3));return;}
+  if(a==='exit'){
+    const back=TST.back;pn.hidden=true;panelPrev=null;testOff();
+    if(back){loadGame(back);beginPlay();toast('Вернулись в твою игру');}
+    else{resetGame();state='start';releaseAll();openMenu();}
+    return;
+  }
+  if(a==='win'){
+    closePanel();const n=a5num();if(!n)return;
+    flags.a5go=true;S.triggers[0].done=true;(A5[n].spots||[]).forEach(function(d,i){flags['a5p'+(i+1)]=true;});S.a5t=999;
+    if(A5[n].type!=='spots'&&A5[n].type!=='talk')S.enemies.forEach(function(e){if(!e.ally&&e.state!=='dead'){unmountUnit(e);e.hp=0;e.state='dead';e.t=0;}});
+    updateHud();return;
+  }
+  if(a==='mercy'||a==='rescue'||a==='dead'||a==='spare'){TST[a]=!TST[a];}
+  else if(a==='god'||a==='one'||a==='inf'){TST[a]=!TST[a];if(a==='inf'&&TST.inf)Object.keys(MAXD).forEach(function(k){if(P.has[k])P.dur[k]=MAXD[k];});}
+  else if(a==='all'){Object.keys(MAXD).forEach(testGive);P.eq={shield:true,helm:true,armor:true,boots:true};}
+  else if(a.slice(0,2)==='w:'){const k=a.slice(2);if(k!=='dagger')testGive(k);if(canWield(k)){P.wp=k;P.atk=0;P.aiming=false;P.sheathed=false;}else toast('С коня бьют только копьём и луком');}
+  else if(a==='hp'){P.hp=3;P.hh=3;P.hHurt=0;}
+  else if(a==='money'){P.m.i+=10;}
+  else if(a==='horse'){P.horse=true;P.hh=3;P.hHurt=0;toast(steppeHere()?'Конь твой: закрой меню и свистни (H)':'Конь твой: свисти в степи (H)');}
+  else if(a==='items'){Object.keys(FOOD).forEach(function(k){P.food[k]+=5;});P.tea+=5;P.wood+=5;P.flint+=10;}
+  else if(a==='kill'){
+    let n=0;
+    S.enemies.forEach(function(e){if(!e.ally&&e.state!=='dead'){unmountUnit(e);e.hp=0;e.state='dead';e.t=0;e.held=0;if(!e.noCount)kills++;n++;}});
+    ebullets=[];toast('Убито врагов: '+n);
+  }
+  else if(a==='cp'){
+    const at=Math.floor((P.x+P.w/2)/T),list=S.cps.map(function(c){return c.c;}).sort(function(x,y){return x-y;});
+    if(!list.length){toast('Здесь нет флагов');return;}
+    const nx=list.filter(function(c){return c>at+1;})[0];
+    closePanel();testTeleport(nx===undefined?list[0]:nx);return;
+  }
+  else if(a==='end'){
+    if(S.type!=='out'){toast('Это помещение');return;}
+    closePanel();testTeleport(S.portals.reduce(function(m,p){return Math.max(m,p.c-3);},0)||S.cols-6);return;
+  }
+  else if(a==='again'){
+    if(TLEVELS.some(function(g){return g[1].some(function(l){return l[0]===S.id;});}))testJump(S.id);
+    else{closePanel();toast('Выйди на улицу и повтори');}
+    return;
+  }
+  else if(a==='time'){dayClock=DAY_LEN*(darkLevel()>0.5?0.1:0.7);lastPhase=dayLabel();}
+  else if(a.slice(0,3)==='mg:'){
+    closePanel();const k=a.slice(3);
+    if(k==='wr')startWrest();else if(k==='rc')startRace('first');else startTea();
+    return;
+  }
+  else if(a.slice(0,3)==='sh:'){
+    const k=a.slice(3);
+    if(k==='shop')openShop();else if(k==='armory')openArmory();else openSmith();
+    return;
+  }
+  updateHud();openTest();
+}
+(function(){
+  tstBtn=document.createElement('button');
+  tstBtn.type='button';tstBtn.className='hb';tstBtn.id='tst';tstBtn.textContent='Тест';tstBtn.hidden=true;
+  tstBtn.style.borderColor='var(--danger)';
+  $('mn').parentNode.insertBefore(tstBtn,$('mn'));
+  tstBtn.addEventListener('click',function(){if((state==='playing'&&!trans)||state==='talk')openTest();this.blur();});
+  let n=0,last=0;
+  function tap(){
+    const now=performance.now();n=(now-last<900)?n+1:1;last=now;
+    if(n>=5){n=0;testEnable();}
+  }
+  const hr=$('hearts');hr.style.pointerEvents='auto';hr.style.touchAction='none';
+  hr.addEventListener('pointerdown',function(e){e.preventDefault();tap();});
+  pn.addEventListener('pointerdown',function(e){if(e.target.tagName==='H1'&&e.target.textContent==='Меню')tap();});
+  window.addEventListener('keydown',function(e){
+    if((e.code==='Backquote'||e.code==='F2')&&!e.repeat&&!(e.target&&e.target.tagName==='TEXTAREA')){
+      e.preventDefault();
+      if(state==='panel'&&pnc.dataset.tv&&TST.on&&pnc.querySelector('[data-a^="t:"]'))closePanel();else testEnable();
+    }
+  });
+})();
 
 loadSettings();
 applyDevice();
